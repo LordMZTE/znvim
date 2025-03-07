@@ -201,10 +201,10 @@ pub const OptionValue = union(enum) {
             return .{ .tristate = x };
         } else {
             return switch (@typeInfo(@TypeOf(x))) {
-                .Null => .nil,
-                .Bool => .{ .tristate = TriState.ofBool(x) },
-                .Int, .ComptimeInt => .{ .number = x },
-                .Pointer => .{ .string = @constCast(x) },
+                .null => .nil,
+                .bool => .{ .tristate = TriState.ofBool(x) },
+                .int, .comptime_int => .{ .number = x },
+                .pointer => .{ .string = @constCast(x) },
                 else => @compileError("Unsupported OptionValue type: " ++ @typeName(@TypeOf(x))),
             };
         }
