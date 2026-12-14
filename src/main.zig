@@ -147,7 +147,7 @@ pub const TriState = enum(c_int) {
 pub const OptionValue = union(enum) {
     nil,
     tristate: TriState,
-    number: i64,
+    integer: i64,
     string: []const u8,
 
     /// Scope of an option
@@ -168,36 +168,32 @@ pub const OptionValue = union(enum) {
             return switch (@typeInfo(@TypeOf(x))) {
                 .null => .nil,
                 .bool => .{ .tristate = TriState.ofBool(x) },
-                .int, .comptime_int => .{ .number = x },
-                .pointer => .{ .string = @constCast(x) },
+                .int, .comptime_int => .{ .integer = x }, .pointer => .{ .string = @constCast(x) },
                 else => @compileError("Unsupported OptionValue type: " ++ @typeName(@TypeOf(x))),
             };
         }
     }
 
-    pub fn fromNvim(v: c.OptVal) OptionValue {
+    pub fn fromNvim(v: c.Object) OptionValue {
         return switch (v.type) {
-            c.kOptValTypeNil => .nil,
-            c.kOptValTypeBoolean => .{ .tristate = TriState.fromNvim(v.data.boolean) },
-            c.kOptValTypeNumber => .{ .number = v.data.number },
-            c.kOptValTypeString => .{ .string = v.data.string.data[0..v.data.string.size] },
-            else => unreachable,
+            c.kObjectTypeNil => .nil,
+            c.kObjectTypeBoolean => .{ .tristate = TriState.fromNvim(v.data.boolean) },
+            c.kObjectTypeInteger => .{ .integer = v.data.integer },
+            c.kObjectTypeString => .{ .string = v.data.string.data[0..v.data.string.size] },
+            else => @panic("Attempt to convert unsupported object type to option value"),
         };
     }
 
-    pub fn toNvim(self: OptionValue) c.OptVal {
+    pub fn toNvim(self: OptionValue) c.Object {
         return switch (self) {
-            .nil => std.mem.zeroInit(c.OptVal, .{ .type = c.kOptValTypeNil }),
-            .tristate => |b| .{
-                .type = c.kOptValTypeBoolean,
-                .data = .{ .boolean = b.toNvim() },
-            },
-            .number => |n| .{
-                .type = c.kOptValTypeNumber,
-                .data = .{ .number = n },
+            .nil => std.mem.zeroInit(c.Object, .{ .type = c.kObjectTypeNil }),
+            .tristate => |b| c.opt_from_tristate(b.toNvim()),
+            .integer => |n| .{
+                .type = c.kObjectTypeInteger,
+                .data = .{ .integer = n },
             },
             .string => |s| .{
-                .type = c.kOptValTypeString,
+                .type = c.kObjectTypeString,
                 .data = .{ .string = nvimString(@constCast(s)) },
             },
         };
@@ -217,7 +213,7 @@ pub const OptionValue = union(enum) {
         if (idx == c.kOptInvalid)
             return "No such option!";
 
-        return c.set_option_value(idx, self.toNvim(), scope.toNvim());
+        return c.set_option_value(idx, self.toNvim(), scope.toNvim(), false, null);
     }
 
     /// Sets the option to this value for a given key and scope.
@@ -234,6 +230,6 @@ test "OptionValue.of" {
     try std.testing.expectEqual(OptionValue.nil, OptionValue.of(null));
     try std.testing.expectEqual(OptionValue{ .tristate = .true }, OptionValue.of(true));
     try std.testing.expectEqual(OptionValue{ .tristate = .none }, OptionValue.of(TriState.none));
-    try std.testing.expectEqual(OptionValue{ .number = 42 }, OptionValue.of(42));
+    try std.testing.expectEqual(OptionValue{ .integer = 42 }, OptionValue.of(42));
     try std.testing.expectEqual(OptionValue{ .string = "Hello" }, OptionValue.of("Hello"));
 }

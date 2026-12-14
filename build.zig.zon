@@ -1,0 +1,6 @@
+.{
+    .name = .dotfiles,
+    .version = "0.0.0",
+    .fingerprint = 0x1cd9b5b795d226bc,
+    .paths = .{""},
+}
