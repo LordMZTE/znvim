@@ -124,41 +124,6 @@ pub fn nvimObject(val: anytype) c.Object {
     };
 }
 
-/// Wrapper for nvim.Dictionary
-pub const Dictionary = struct {
-    alloc: std.mem.Allocator,
-    dict: c.Dictionary = .{ .size = 0, .capacity = 0, .items = null },
-
-    pub fn reserve(self: *Dictionary, cap: usize) !void {
-        if (self.dict.capacity == 0) {
-            self.dict.items = (try self.alloc.alloc(c.KeyValuePair, cap)).ptr;
-            self.dict.capacity = cap;
-            return;
-        }
-
-        if (self.dict.capacity < cap) {
-            self.dict.items = (try self.alloc.realloc(
-                self.dict.items[0..self.dict.capacity],
-                cap,
-            )).ptr;
-            self.dict.capacity = cap;
-        }
-    }
-
-    pub fn deinit(self: *Dictionary) void {
-        if (self.dict.capacity != 0) {
-            self.alloc.free(self.dict.items[0..self.dict.capacity]);
-        }
-    }
-
-    /// Does not copy the key or value!
-    pub fn push(self: *Dictionary, key: []u8, item: c.Object) !void {
-        try self.reserve(self.dict.size + 1);
-        self.dict.items[self.dict.size] = .{ .key = nvimString(key), .value = item };
-        self.dict.size += 1;
-    }
-};
-
 /// Thin wrapper around TriState booleans
 pub const TriState = enum(c_int) {
     none = c.kNone,
@@ -264,15 +229,6 @@ pub const OptionValue = union(enum) {
         }
     }
 };
-
-test "Dictionary" {
-    var dict = Dictionary{ .alloc = std.testing.allocator };
-    defer dict.deinit();
-
-    try dict.push(@constCast("string"), nvimObject(@as([]const u8, "Hello, World!")));
-    try dict.push(@constCast("number"), nvimObject(@as(c_int, 42)));
-    try dict.push(@constCast("bool"), nvimObject(true));
-}
 
 test "OptionValue.of" {
     try std.testing.expectEqual(OptionValue.nil, OptionValue.of(null));

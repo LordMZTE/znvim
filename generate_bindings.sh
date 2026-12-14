@@ -4,7 +4,7 @@ set -ex
 nvimdir="_nvim"
 outfile="nvim_c.zig"
 
-git clone --depth 1 'https://github.com/neovim/neovim.git' --branch v0.10.4 $nvimdir || true
+git clone --depth 1 'https://github.com/neovim/neovim.git' --branch v0.13.0 $nvimdir || true
 
 mkdir $nvimdir/build || true
 pushd $nvimdir/build

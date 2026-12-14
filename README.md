@@ -1,6 +1,6 @@
 # znvim
 
-Zig bindings for Neovim's internal C functions. The ABI follows Neovim's master branch!
+Zig bindings for Neovim's internal C functions. The ABI is currently built against neovim 0.13!
 
 ## Usage
 
